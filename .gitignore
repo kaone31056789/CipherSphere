@@ -177,7 +177,6 @@ uploads/
 *.key
 *.p12
 *.pfx
-.vercel/
 
 # Legacy secret-bearing configuration
 config.py

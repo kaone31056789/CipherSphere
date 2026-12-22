@@ -153,10 +153,10 @@ def test_new_sessions_do_not_reset_the_address_limit():
 
 
 def test_proxy_header_only_trusted_when_configured():
-    for trusted, expected in ((False, 429), (True, 302)):
-        client = make(TRUST_PROXY_HEADERS=trusted, LIMIT_LOGIN_PER_ADDRESS=(1, 60)).test_client()
-        client.post("/login", headers={"X-Forwarded-For": "203.0.113.1"}); client.post("/logout")
-        assert client.post("/login", headers={"X-Forwarded-For": "203.0.113.2"}).status_code == expected
+    for header, expected in (("", 429), ("CF-Connecting-IP", 302)):
+        client = make(CLIENT_IP_HEADER=header, LIMIT_LOGIN_PER_ADDRESS=(1, 60)).test_client()
+        client.post("/login", headers={"CF-Connecting-IP": "203.0.113.1"}); client.post("/logout")
+        assert client.post("/login", headers={"CF-Connecting-IP": "203.0.113.2"}).status_code == expected
 
 
 def test_unknown_host_refused():

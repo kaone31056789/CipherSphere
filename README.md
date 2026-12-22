@@ -1,5 +1,7 @@
 # CipherSphere
 
+**[ciphersphere.kaone.in](https://ciphersphere.kaone.in)**
+
 Lock text and files, and keep the only key. CipherSphere is a Flask demo of authenticated encryption: one click starts a 30-minute session, with no account, no database, and nothing a visitor submits kept on the server.
 
 ![Home page](docs/screenshots/home.png)
@@ -51,7 +53,7 @@ Locking and unlocking in the demo tools happen on the server, so a file and its 
 | Injected scripts | A strict content security policy with no inline code |
 | Something going wrong | `DEMO_ENABLED=false` closes sign-in and every tool |
 
-Rate limits are counted in each server process's memory. Vercel runs several, so **add a rate-limit rule in the Vercel Firewall** for a hard site-wide cap.
+Rate limits are counted in memory. The container runs a single process, so they cover the whole site and reset when it restarts.
 
 ## Run it
 
@@ -65,12 +67,17 @@ flask --app app run -p 5050
 
 Open <http://localhost:5050>. No configuration is needed locally. To run the tests: `pip install pytest && pytest`.
 
-## Deploy to Vercel
+## Deploy
 
-1. Import the repository.
-2. Set `SECRET_KEY` to at least 32 random characters: `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
-3. If you use more than one custom domain, list them in `TRUSTED_HOSTS`.
-4. Add a Firewall rate-limit rule for `/encrypt`, `/decrypt` and `/login`.
+The repository has a `Dockerfile` that runs on any container host. The live site runs on [Coolify](https://coolify.io) behind a Cloudflare Tunnel.
+
+| Setting | Value |
+|---|---|
+| Port | `8000` |
+| Health check | `/healthz` |
+| `SECRET_KEY` | Optional in the container, which makes its own at each start. To keep sessions across deploys, set at least 32 random characters: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
+| `TRUSTED_HOSTS` | Your hostname |
+| `CLIENT_IP_HEADER` | `CF-Connecting-IP` behind Cloudflare |
 
 Every setting is described in [.env.example](.env.example). Set `DEMO_ACCESS_CODE` to require a shared code.
 

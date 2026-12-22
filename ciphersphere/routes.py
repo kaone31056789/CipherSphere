@@ -88,6 +88,10 @@ def register_routes(app: Flask) -> None:
             raise error
         return _error_page(500)
 
+    @app.get("/healthz", endpoint="healthz")
+    def healthz():  # type: ignore[no-untyped-def]
+        return "ok", {"Content-Type": "text/plain"}
+
     @app.get("/", endpoint="index")
     def index():  # type: ignore[no-untyped-def]
         return render_template("index.html")

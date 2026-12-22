@@ -23,17 +23,12 @@ def _int(name: str, default: int) -> int:
 
 def _is_production() -> bool:
     environment = os.getenv("CIPHERSPHERE_ENV", os.getenv("FLASK_ENV", "development"))
-    return environment.strip().lower() == "production" or bool(os.getenv("VERCEL"))
+    return environment.strip().lower() == "production"
 
 
 def _trusted_hosts() -> list[str] | None:
     hosts = [item.strip() for item in os.getenv("TRUSTED_HOSTS", "").split(",") if item.strip()]
-    if os.getenv("VERCEL"):
-        for name in ("VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL", "VERCEL_BRANCH_URL"):
-            host = os.getenv(name, "").strip().removeprefix("https://").split("/", 1)[0]
-            if host and host not in hosts:
-                hosts.append(host)
-    return hosts or None
+    return [*hosts, "localhost"] if hosts else None  # localhost: the container's health check
 
 
 def _secret_key() -> str:
@@ -54,9 +49,9 @@ class Config:
     PRODUCTION = _is_production()
     SECRET_KEY = _secret_key()
     TRUSTED_HOSTS = _trusted_hosts()
-    # Vercel overwrites X-Forwarded-For at its edge, so it is safe to read there.
-    # Elsewhere, enable this only behind a proxy that does the same.
-    TRUST_PROXY_HEADERS = _bool("TRUST_PROXY_HEADERS", bool(os.getenv("VERCEL")))
+    # The header your proxy sets to the visitor's address, such as CF-Connecting-IP
+    # behind Cloudflare. Only name one that visitors cannot set themselves.
+    CLIENT_IP_HEADER = os.getenv("CLIENT_IP_HEADER", "").strip()
 
     # The demo
     DEMO_ENABLED = _bool("DEMO_ENABLED", True)  # off switch: closes sign-in and every tool
@@ -73,7 +68,6 @@ class Config:
     CRYPTO_CONCURRENCY = 4
     CRYPTO_QUEUE_SECONDS = 6
 
-    # Vercel accepts 4.5 MB bodies; stay under it in both directions.
     MAX_CONTENT_LENGTH = 4 * 1024 * 1024
     MAX_FORM_MEMORY_SIZE = 400_000
     MAX_FORM_PARTS = 12

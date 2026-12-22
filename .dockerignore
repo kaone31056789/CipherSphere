@@ -1,0 +1,5 @@
+*
+!wsgi.py
+!requirements.lock
+!ciphersphere
+**/__pycache__

@@ -23,8 +23,9 @@ from werkzeug.exceptions import ServiceUnavailable, TooManyRequests
 def client_address() -> str:
     """The visitor's address, grouped by /64 for IPv6 so one network is one visitor."""
     candidate = request.remote_addr or ""
-    if current_app.config["TRUST_PROXY_HEADERS"]:
-        candidate = request.headers.get("X-Forwarded-For", "").split(",", 1)[0].strip() or candidate
+    header = current_app.config["CLIENT_IP_HEADER"]
+    if header:
+        candidate = request.headers.get(header, "").split(",", 1)[0].strip() or candidate
     try:
         address = ip_address(candidate)
     except ValueError:
@@ -81,8 +82,8 @@ def demo_required(view: Callable[..., Any]) -> Callable[..., Any]:
 class RateLimiter:
     """A bounded sliding-window counter held in this process's memory.
 
-    Serverless platforms run several processes, so treat these numbers as per
-    instance and add a platform firewall rule for a hard site-wide limit.
+    The container runs one process, so these limits cover the whole site. If you
+    run more, move the counters to something shared.
     """
 
     MAX_KEYS = 10_000
@@ -210,3 +211,5 @@ def validate_runtime_security(app: Flask) -> None:
         raise RuntimeError("Debug and testing modes must be disabled in production.")
     if not app.config["SESSION_COOKIE_SECURE"]:
         raise RuntimeError("Production session cookies must be Secure.")
+    if not app.config["TRUSTED_HOSTS"]:
+        raise RuntimeError("Production requires TRUSTED_HOSTS, the hostnames this site answers to.")
