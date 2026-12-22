@@ -1,13 +1,9 @@
 {% extends 'base.html' %}
-{% from 'macros.html' import csrf, empty_state, status with context %}
-{% block title %}Vault - CipherSphere{% endblock %}
+{% block title %}Your vault - CipherSphere{% endblock %}
 {% block content %}
-{% set vault_files = files|default([], true) %}
-<header class="page-header"><div><p class="eyebrow">Protected storage</p><h1>Your vault</h1><p>Review encrypted items and apply actions to one record at a time.</p></div><a class="button button--primary" href="{{ url_for('encrypt') }}">Encrypt new data</a></header>
-{% if vault_files %}
-<div class="table-scroll panel" role="region" aria-label="Encrypted items in your personal vault" tabindex="0"><table><caption>Encrypted items in your personal vault</caption><thead><tr><th scope="col">Item</th><th scope="col">Algorithm</th><th scope="col">Size</th><th scope="col">Created</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
-<tbody>{% for file in vault_files %}<tr><th scope="row"><span class="cell-title">{{ file.original_filename|default(file.filename|default('Encrypted item'), true) }}</span><span class="cell-meta">Record {{ file.id }}</span></th><td>{{ file.algorithm|default('Unknown') }}</td><td>{{ ((file.file_size|default(0, true)) / 1024)|round(1) }} KB</td><td>{{ file.created_at.strftime('%d %b %Y') if file.created_at|default(none) else 'Unknown' }}</td><td>{{ status('Stored', 'success') }}</td><td><div class="row-actions"><a class="button button--quiet" href="{{ url_for('download_file', file_id=file.id) }}">Download</a>
-<details class="share-disclosure"><summary>Share</summary><form class="share-form" action="{{ url_for('share_file', file_id=file.id) }}" method="post" data-json-form data-success="Share created">{{ csrf() }}<div class="share-form__recipient"><label for="recipient-{{ file.id }}">Recipient username</label><input id="recipient-{{ file.id }}" name="recipient_username" required autocomplete="off" aria-describedby="share-hint-{{ file.id }}"></div><input type="hidden" name="permissions" value="download"><p class="field-hint" id="share-hint-{{ file.id }}">The recipient may download the ciphertext. Send the encryption key through a separate secure channel; CipherSphere never stores it.</p><button class="button button--secondary" type="submit">Create share</button></form></details>
-<form action="{{ url_for('delete_file', file_id=file.id) }}" method="post" data-json-form data-confirm="Delete {{ file.original_filename|default('this item') }}? This cannot be undone.">{{ csrf() }}<button class="button button--danger" type="submit">Delete</button></form></div></td></tr>{% endfor %}</tbody></table></div>
-{% else %}{{ empty_state('Your vault is empty', 'Encrypted files saved to your vault will appear here.', url_for('encrypt'), 'Encrypt data') }}{% endif %}
+<section class="vault wrap" data-tool="vault">
+  <div class="vault-head"><div><h1>Your vault</h1><p>Locked files you chose to keep. They live in this browser, on this device, without their keys. Clearing your browser data removes them.</p></div><a class="btn" href="{{ url_for('encrypt') }}">Lock something</a></div>
+  <ul class="items" data-unlock="{{ url_for('decrypt') }}" hidden></ul>
+  <p class="empty">Nothing here yet. After you lock something, choose “Keep it in this browser”.</p>
+</section>
 {% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} - CipherSphere{% endblock %}
+{% block content %}
+<section class="gate">
+  <div class="band" data-sheet><canvas data-message="{{ code }}" aria-hidden="true"></canvas></div>
+  <div class="pitch">
+    <h1>{{ title }}</h1>
+    <div class="offer"><p data-error="page">{{ message }}</p>
+      <div class="acts">{% if code == 401 %}<a class="btn" href="{{ url_for('login') }}">Start a new demo</a>{% elif demo %}<a class="btn" href="{{ url_for('encrypt') }}">Back to locking</a>{% endif %}<a class="{{ 'link' if demo or code == 401 else 'btn' }}" href="{{ url_for('index') }}">Go to the home page</a></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

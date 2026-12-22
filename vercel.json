@@ -3,7 +3,7 @@
   "functions": {
     "app.py": {
       "maxDuration": 60,
-      "excludeFiles": "{.git/**,.github/**,.venv/**,instance/**,uploads/**,docs/screenshots/**,supabase/.temp/**,**/__pycache__/**,**/*.pyc,**/*.db,**/*.sqlite*}"
+      "excludeFiles": "{.git/**,.github/**,.venv/**,instance/**,uploads/**,docs/**,tests/**,mockups/**,**/__pycache__/**,**/*.pyc,**/*.db,**/*.sqlite*}"
     }
   }
 }

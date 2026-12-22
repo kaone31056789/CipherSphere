@@ -1,55 +1,32 @@
-# CipherSphere product contract
+# CipherSphere
 
 Register: product
 
-CipherSphere is a focused secure workspace for encrypting, decrypting, storing, and sharing sensitive files or text. Supabase Auth owns identity and recovery, while the Flask server owns the application data model and authorization decisions.
+## What it is
 
-## Core journeys
+A public demo that locks text and files and hands back the key. For people deciding whether to trust the idea: they should understand it in one minute and have locked something real in two.
 
-- Account access: register with Supabase, confirm email when required, sign in with Google or a password, recover access by email, and sign out.
-- Protect data: choose an algorithm, provide text or a file, optionally supply a key, and save the encrypted result to the vault.
-- Recover data: provide encrypted text or a file and the matching key, then copy or download the result.
-- Manage data: review vault contents, download, share, or delete an item.
-- Collaborate: review received and sent shares with clear owner, permission, and expiry information. Exchange encryption keys outside CipherSphere.
-- Maintain an account: update the display name or change the Supabase password.
-- Administer the service: review system status, users, files, activity, and settings; create users and manage scoped records.
+## Journeys
 
-## Identity and administrator rules
+1. **Understand.** The home page shows the idea (two sheets, noise apart, readable together) and lets a visitor lock a sentence without starting a session.
+2. **Start.** One click, no account, 30 minutes. An access code can be required.
+3. **Lock.** Text or one file. Algorithm and own key are optional and tucked away.
+4. **Save the key.** The result leads with the key. Leaving without saving it always asks first.
+5. **Unlock.** The locked half and the key. Never ask which algorithm was used.
+6. **Vault.** Locked files kept in the visitor's own browser, never with keys.
 
-- Every Supabase Auth identity is mirrored to one `app_user` profile through its Auth UUID.
-- The first Supabase identity created—including through Google—becomes the initial administrator; later identities are members.
-- No default administrator credentials exist in source control.
-- Administrator capability is visible only to authenticated administrators and is labeled as privileged access.
-- The final active administrator cannot be disabled, deleted, or demoted from the admin interface.
-- Passwords, Google OAuth, email confirmation, and recovery tokens remain under Supabase Auth. The application does not implement local password hashes, security questions, or profile-picture identity checks.
+## Rules
 
-## Data and cryptography rules
+- The server stores no text, files, keys, or visitor records. Do not add storage without revisiting every claim on the home page.
+- Say plainly that keys pass through the server while a request runs. Never claim otherwise.
+- Never imply that a lost key can be recovered.
+- A wrong key and altered data give the same message, and release nothing.
+- Never log submitted content, keys, or exception text that might carry them.
+- CSPH v1 is the only envelope. Its version and algorithm are validated before decryption.
+- No fake status or invented numbers. If the page states a fact, the code makes it true.
+- Every limit has a message that says what to do next.
+- Core forms work without JavaScript.
 
-- Production records use the Supabase PostgreSQL schema in `supabase/migrations/` and a Session Pooler `DATABASE_URL`.
-- Serverless production stores encrypted objects, temporary downloads, and avatars in the private `ciphersphere-private` Supabase Storage bucket; local disk is development-only.
-- Application tables are server-owned. Row-level security is enabled and the public Data API roles are denied direct table access.
-- CSPH v1 is the only current ciphertext envelope. Its version and algorithm identifier are validated before decryption.
-- AES and hybrid RSA payloads use AES-256-GCM; Fernet is authenticated. File metadata is included inside the authenticated payload.
-- Never imply that a lost encryption key can be recovered. Results tell users to store keys separately.
-- Sharing records never contain encryption keys. Users must exchange keys through a separate secure channel.
-- Wrong keys, modified data, unsupported algorithms, and malformed envelopes fail without returning partial plaintext.
+## Accessibility
 
-## Interface rules
-
-- Destructive actions are explicit, contextual, and never presented as primary actions.
-- Empty, success, and error states explain the next useful action.
-- Optional template context degrades to an honest empty or unavailable state.
-- Security status is communicated in words, not color alone.
-- Cipher Noir and Signal Atelier are complete interface systems rather than light/dark recolors; they preserve the same semantic structure and workflows.
-- The theme selector is available in the top-right navigation and Profile settings, persists locally, and transitions without losing focus or navigation state.
-- Persistent effects have a visible pause/resume control and respect reduced-motion preferences.
-- Profile images are optional, privately served to the authenticated owner, and never used as an authentication factor.
-- Production starts only with a stable secret, HTTPS callbacks, secure cookies, migrated PostgreSQL, and persistent private storage.
-
-## Supported journeys and endpoints
-
-Primary endpoints are `login`, `register`, `logout`, `forgot_password`, `reset_password`, `dashboard`, `encrypt`, `decrypt`, `vault`, `shared_files`, `profile`, `admin_dashboard`, `admin_users`, `admin_create_user`, `admin_files`, `admin_activity`, and `admin_settings`. Supporting download, share, delete, profile, and admin mutation endpoints remain contextual actions.
-
-## Acceptance baseline
-
-Every page has a descriptive title, one `h1`, one `main`, logical headings, keyboard access, visible focus, labeled form controls, associated errors, useful autocomplete values, responsive layouts, accessible tables, and both complete interface systems. Account flows use Supabase end to end, the first identity is designated as administrator, CSPH v1 round trips preserve authenticated content and metadata, and production records persist through the Supabase Session Pooler connection.
+WCAG 2.2 AA. One `h1` per page, labelled controls, visible focus, 44px targets, errors announced and tied to their field, no meaning by colour alone, reduced motion respected, and a visible switch to pause effects.

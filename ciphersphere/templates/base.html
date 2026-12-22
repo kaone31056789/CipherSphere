@@ -1,87 +1,44 @@
 <!doctype html>
-<html lang="{{ page_lang|default('en') }}" data-appearance="cipher-noir">
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <meta name="description" content="{% block description %}Encrypt, decrypt, store, and share sensitive data with CipherSphere.{% endblock %}">
-  <title>{% block title %}CipherSphere{% endblock %}</title>
-  <link rel="icon" href="{{ url_for('static', filename='img/mark.svg') }}" type="image/svg+xml">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/cipher-animation.js') }}" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}CipherSphere{% endblock %}</title>
+<meta name="description" content="Encrypt text and files in seconds and keep the only key. No account, and nothing is stored on our server.">
+<link rel="icon" href="{{ url_for('static', filename='img/mark.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
 </head>
-{% set endpoint = request.endpoint|default('', true) %}
-{% set is_admin_console = current_user.is_authenticated and current_user.is_admin and endpoint.startswith('admin_') %}
-<body class="{% block body_class %}app-page{% endblock %}{% if is_admin_console %} admin-console{% endif %}">
-  <div class="cyber-backdrop" aria-hidden="true">
-    <span class="cyber-grid"></span>
-    <span class="cyber-beam cyber-beam--primary motion-scan"></span>
-    <span class="cyber-beam cyber-beam--secondary motion-scan motion-scan--delayed"></span>
-    <span class="cyber-vignette"></span>
-    <span class="cyber-noise"></span>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="top">
+  <a class="brand" href="{{ url_for('index') }}" aria-label="CipherSphere home">
+    <svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true" fill="none" stroke="currentColor"><path d="M32 5 53 17v30L32 59 11 47V17L32 5Z" stroke-width="4"/><path d="M13.5 38.5C23.4 47.1 42 49 51.7 37.8M12.8 25.4C23.8 15.7 42.4 15.1 52.2 26.5" stroke-width="3" stroke-linecap="round"/><rect class="core" width="14" height="14" x="25" y="25" rx="2" transform="rotate(45 32 32)" stroke="none"/></svg>
+    <span>CipherSphere</span>
+  </a>
+  {% if demo and request.endpoint != 'index' %}
+  <nav class="app" aria-label="Demo">
+    {% for name, label in [('encrypt', 'Lock'), ('decrypt', 'Unlock'), ('vault', 'Vault')] %}<a href="{{ url_for(name) }}"{% if request.endpoint == name %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+  {% elif request.endpoint == 'index' %}
+  <nav aria-label="Primary"><a href="#try">Try it</a><a href="#how">How it works</a><a href="#kept">What stays</a></nav>
+  {% endif %}
+  <div class="tools">
+    <button class="tool" id="fx" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path class="i-pause" d="M6 4v12M14 4v12"/><path class="i-play" d="M6 4l10 6-10 6z"/></svg><span>Pause effects</span></button>
+    <button class="tool" id="theme" type="button"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path class="half" d="M10 3a7 7 0 0 1 0 14z"/></svg><span>Dark</span></button>
+    {% if demo and request.endpoint != 'index' %}
+    <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="tool end-demo" type="submit" data-until="{{ demo.until }}">End demo</button></form>
+    {% elif request.endpoint != 'login' %}
+    <a class="btn small" href="{{ url_for('encrypt') if demo else url_for('login') }}">Open the demo</a>
+    {% endif %}
   </div>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
-  <header class="site-header cyber-header motion-reveal">
-    <div class="shell header-inner">
-      <a class="brand brand--cyber" href="{{ url_for('dashboard') if current_user.is_authenticated else url_for('index') }}" aria-label="CipherSphere home">
-        <span class="brand-mark" aria-hidden="true"><img class="brand-logo" src="{{ url_for('static', filename='img/mark.svg') }}" alt="" width="36" height="36"></span>
-        <span class="brand-copy"><span class="brand-name">CipherSphere</span><span class="brand-tagline" aria-hidden="true">Encryption console</span></span>
-      </a>
-      <button class="nav-toggle cyber-control" type="button" aria-expanded="false" aria-controls="primary-navigation"><span class="nav-toggle__icon" aria-hidden="true"><span></span><span></span></span><span>Navigation</span></button>
-      <nav id="primary-navigation" class="site-nav cyber-nav" aria-label="Primary navigation">
-        <div class="task-links">
-          {% if current_user.is_authenticated %}
-            <a class="nav-link nav-link--dashboard" href="{{ url_for('dashboard') }}" {% if endpoint == 'dashboard' %}aria-current="page"{% endif %}><span class="nav-link__glow" aria-hidden="true"></span><span>Dashboard</span></a>
-            <a class="nav-link nav-link--encrypt" href="{{ url_for('encrypt') }}" {% if endpoint == 'encrypt' %}aria-current="page"{% endif %}><span class="nav-link__glow" aria-hidden="true"></span><span>Encrypt</span></a>
-            <a class="nav-link nav-link--decrypt" href="{{ url_for('decrypt') }}" {% if endpoint == 'decrypt' %}aria-current="page"{% endif %}><span class="nav-link__glow" aria-hidden="true"></span><span>Decrypt</span></a>
-            <a class="nav-link nav-link--vault" href="{{ url_for('vault') }}" {% if endpoint == 'vault' %}aria-current="page"{% endif %}><span class="nav-link__glow" aria-hidden="true"></span><span>Vault</span></a>
-            <a class="nav-link nav-link--shared" href="{{ url_for('shared_files') }}" {% if endpoint == 'shared_files' %}aria-current="page"{% endif %}><span class="nav-link__glow" aria-hidden="true"></span><span>Shared</span></a>
-          {% else %}
-            <a class="nav-link nav-link--home" href="{{ url_for('index') }}" {% if endpoint == 'index' %}aria-current="page"{% endif %}><span class="nav-link__glow" aria-hidden="true"></span><span>Home</span></a>
-            <a class="nav-link nav-link--login" href="{{ url_for('login') }}" {% if endpoint == 'login' %}aria-current="page"{% endif %}><span class="nav-link__glow" aria-hidden="true"></span><span>Sign in</span></a>
-            <a class="nav-link nav-link--register" href="{{ url_for('register') }}" {% if endpoint == 'register' %}aria-current="page"{% endif %}><span class="nav-link__glow" aria-hidden="true"></span><span>Create account</span></a>
-          {% endif %}
-        </div>
-        <div class="identity-cluster">
-          {% if current_user.is_authenticated %}
-            {% set nav_display_name = current_user.full_name|default(current_user.username, true) %}
-            {% if current_user.is_admin %}<a class="nav-link nav-link--admin" href="{{ url_for('admin_dashboard') }}" {% if endpoint.startswith('admin_') %}aria-current="page"{% endif %}><span class="nav-link__glow" aria-hidden="true"></span><span>Admin console</span></a>{% endif %}
-            <a class="profile-chip" href="{{ url_for('profile') }}" {% if endpoint == 'profile' %}aria-current="page"{% endif %}>
-              <span class="profile-chip__avatar" aria-hidden="true">{% if current_user.avatar_filename|default('', true) %}<img src="{{ url_for('profile_avatar') }}" alt="" width="32" height="32">{% else %}<span class="profile-chip__initials">{{ nav_display_name[:2]|upper }}</span>{% endif %}</span>
-              <span class="profile-chip__label">Profile</span>
-            </a>
-            <form class="nav-signout" action="{{ url_for('logout') }}" method="post">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button class="nav-link nav-link--signout" type="submit"><span class="nav-link__glow" aria-hidden="true"></span><span>Sign out</span></button>
-            </form>
-          {% endif %}
-          <details class="appearance-picker" data-appearance-picker>
-            <summary class="appearance-picker__summary cyber-control"><span>Theme</span><span class="appearance-picker__current" data-appearance-current>Cipher Noir</span></summary>
-            <div class="appearance-picker__panel" role="group" aria-label="Choose interface theme">
-              <button class="appearance-choice" type="button" data-appearance-choice="cipher-noir" data-appearance-name="Cipher Noir" aria-pressed="true"><span class="appearance-swatch appearance-swatch--cipher-noir" aria-hidden="true"></span><span>Cipher Noir</span></button>
-              <button class="appearance-choice" type="button" data-appearance-choice="signal-atelier" data-appearance-name="Signal Atelier" aria-pressed="false"><span class="appearance-swatch appearance-swatch--signal-atelier" aria-hidden="true"></span><span>Signal Atelier</span></button>
-            </div>
-          </details>
-          <button class="effects-toggle cyber-control" type="button" data-effects-toggle aria-pressed="false"><span class="effects-toggle__icon" aria-hidden="true"></span><span data-effects-label>Pause effects</span></button>
-        </div>
-      </nav>
-    </div>
-  </header>
-
-  <div class="shell flash-stack cyber-stack">
-    <div id="ui-error" class="flash flash--error" role="alert" aria-atomic="true" hidden></div>
-    <div id="ui-notice" class="flash flash--success" role="status" aria-live="polite" aria-atomic="true"></div>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        {% set is_error = category in ['error', 'danger'] %}
-        <div class="flash flash--{{ 'error' if is_error else ('warning' if category == 'warning' else 'success') }}" role="{{ 'alert' if is_error else 'status' }}" aria-live="{{ 'assertive' if is_error else 'polite' }}">{{ message }}</div>
-      {% endfor %}
-    {% endwith %}
-  </div>
-
-  <main id="main-content" class="shell main-content page-stage" tabindex="-1">{% block content %}{% endblock %}</main>
-  <footer class="site-footer cyber-footer"><div class="shell footer-inner"><p><strong>CipherSphere</strong> encryption console</p><p>Keep encryption keys separate from protected data.</p></div></footer>
-  <div id="ui-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+</header>
+<main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
+<footer class="foot"><div class="wrap"><span class="brand-word">CipherSphere</span><p>Keep your key away from the file it opens.</p></div></footer>
+<p class="sr" id="live" role="status"></p>
+<script src="{{ url_for('static', filename='vendor/gsap.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/sheet.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+{% block scripts %}<script src="{{ url_for('static', filename='js/tools.js') }}" defer></script>{% endblock %}
 </body>
 </html>

@@ -1,23 +1,29 @@
 {% extends 'base.html' %}
-{% block title %}Encryption result - CipherSphere{% endblock %}
+{% block title %}Save your key - CipherSphere{% endblock %}
 {% block content %}
-{% set output = result|default({}) %}
-{% set secret = key|default(security_key|default('')) %}
-<header class="page-header"><div><p class="eyebrow">Protection complete</p><h1>Encryption result</h1><p>Your data was encrypted with {{ algorithm|default('the selected algorithm') }}.</p></div></header>
-<section class="result-layout" aria-label="Encryption details">
-  <div class="panel result-primary">
-    <h2>{{ 'Encrypted text' if is_text|default(false) else 'Encrypted file' }}</h2>
-    {% if is_text|default(false) %}
-      <label for="encrypted-output">Encrypted output</label><textarea id="encrypted-output" class="code-well" rows="10" readonly>{{ output.data|default(encrypted_text|default(encrypted_content|default(''))) }}</textarea>
-      <button class="button button--secondary" type="button" data-copy-target="encrypted-output">Copy encrypted text</button>
-    {% else %}
-      <div class="file-result"><strong>{{ filename|default('Encrypted file') }}</strong><p>The encrypted file is ready{% if output.saved_to_vault|default(saved_to_vault|default(false)) %} and saved in your vault{% endif %}.</p></div>
-      {% if output.file_id|default(none) %}<a class="button button--primary" href="{{ url_for('download_file', file_id=output.file_id) }}">Download encrypted file</a>{% elif output.download_url|default('') %}<a class="button button--primary" href="{{ output.download_url }}">Download encrypted file</a>{% else %}<p class="callout callout--warning">The download is no longer available. Encrypt the source file again.</p>{% endif %}
-    {% endif %}
+{% set file = (name or 'locked-text.txt') ~ '.encrypted' %}
+<section class="result" data-tool="locked" data-size="{{ size }}" data-algorithm="{{ algorithm }}" data-label="{{ name or 'Locked text' }}">
+  <div class="wrap res-head"><h1 tabindex="-1">Save your key before you go.</h1><p>Your {{ 'file' if name else 'text' }} is locked. This key is the only thing that opens it, and this is the only time we’ll show it.</p></div>
+  <div class="key-panel">
+    <div class="kp-text"><h2>Your key</h2><code id="the-key" data-key="{{ key }}"{% if key|length > 100 %} class="long" tabindex="0"{% endif %}>{{ key }}</code>
+      <div class="acts" data-js><button class="btn" type="button" data-copy-key>Copy key</button><button class="btn line" type="button" data-save-key>Download key</button></div>
+      <p class="kp-state" role="status">Not saved yet</p></div>
+    <div class="kp-art" data-sheet><canvas aria-hidden="true"></canvas></div>
   </div>
-  <aside class="panel key-panel" aria-labelledby="key-title"><h2 id="key-title">Encryption key</h2><p>Store this key separately. It is required to decrypt the data.</p>
-    {% if secret %}<div class="secret-row"><code id="encryption-key" tabindex="0">{{ secret }}</code><button class="button button--secondary" type="button" data-copy-target="encryption-key">Copy key</button></div>{% else %}<p class="callout callout--warning">The key is unavailable in this view. Do not discard the encrypted data until you have the correct key.</p>{% endif %}
-  </aside>
+  <div class="wrap lower">
+    <div><h2>{{ 'Locked file' if name else 'Locked text' }}</h2><p>Safe to store or send. Keep it away from the key.</p></div>
+    <div>
+      {% if name %}<p class="fname">{{ file }}</p>{% else %}<code id="the-data" tabindex="0">{{ data }}</code>{% endif %}
+      <div class="acts">
+        <a class="btn" data-payload download="{{ file }}" href="data:application/octet-stream;base64,{{ data }}">Download locked {{ 'file' if name else 'text' }}</a>
+        {% if not name %}<button class="link" type="button" data-copy-data>Copy it</button>{% endif %}
+        <button class="link" type="button" data-keep>Keep it in this browser</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap leave">
+    <div class="acts"><a class="btn line" href="{{ url_for('encrypt') }}" data-leave>Lock something else</a></div>
+    <div class="warn" hidden role="alert"><p><strong>You haven’t saved the key.</strong> If you leave now, nobody can open this again, including us.</p><div class="acts"><button class="btn" type="button" data-copy-key>Copy key</button><button class="link" type="button" data-go>Leave without it</button></div></div>
+  </div>
 </section>
-<div class="actions"><a class="button button--primary" href="{{ url_for('encrypt') }}">Encrypt more data</a><a class="button button--secondary" href="{{ url_for('vault') }}">Open vault</a><a class="button button--quiet" href="{{ url_for('dashboard') }}">Dashboard</a></div>
 {% endblock %}

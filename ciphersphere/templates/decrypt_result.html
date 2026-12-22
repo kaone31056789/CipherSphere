@@ -1,11 +1,19 @@
 {% extends 'base.html' %}
-{% block title %}Decryption result - CipherSphere{% endblock %}
+{% block title %}Unlocked - CipherSphere{% endblock %}
 {% block content %}
-{% set restored = decrypted_text|default(decrypted_content|default('')) %}
-<header class="page-header"><div><p class="eyebrow">Recovery complete</p><h1>Decryption result</h1><p>The data was decrypted with {{ algorithm|default('the selected algorithm') }}.</p></div></header>
-<section class="panel result-primary" aria-labelledby="restored-title"><h2 id="restored-title">{{ 'Restored text' if is_text|default(false) else 'Restored file' }}</h2>
-  {% if is_text|default(false) %}<label for="decrypted-output">Decrypted output</label><textarea id="decrypted-output" class="code-well" rows="12" readonly>{{ restored }}</textarea><button class="button button--secondary" type="button" data-copy-target="decrypted-output">Copy restored text</button>
-  {% else %}<div class="file-result"><strong>{{ original_filename|default(filename|default('Restored file')) }}</strong>{% if file_size|default(none) %}<p>Size: {{ (file_size / 1024)|round(1) }} KB</p>{% endif %}</div>{% if download_url|default('') %}<a class="button button--primary" href="{{ download_url }}">Download restored file</a>{% else %}<p class="callout callout--warning">The download is no longer available. Decrypt the source file again.</p>{% endif %}{% endif %}
+<section class="tool-page" data-tool="opened">
+  <div class="wrap">
+    <h1 tabindex="-1">Unlocked, and unchanged.</h1>
+    <div class="opened">
+      {% if text is not none %}<pre id="the-text" tabindex="0"{% if text|length < 70 and '\n' not in text %} class="short"{% endif %}>{{ text }}</pre>
+      {% else %}<p class="fname" data-name="{{ name }}">{{ name }}</p><p>{% if size >= 1048576 %}{{ (size / 1048576)|round(1) }} MB{% elif size >= 1024 %}{{ (size / 1024)|round(1) }} KB{% else %}{{ size }} bytes{% endif %}</p>{% endif %}
+    </div>
+    <div class="acts">
+      {% if text is not none %}<button class="btn big" type="button" data-copy-text>Copy text</button>
+      {% else %}<a class="btn big" data-payload download="{{ name }}" href="data:application/octet-stream;base64,{{ data }}">Download file</a>{% endif %}
+      <a class="btn line big" href="{{ url_for('decrypt') }}">Unlock something else</a>
+    </div>
+    <p class="note">This copy exists only on this page. Close it and it’s gone.</p>
+  </div>
 </section>
-<div class="actions"><a class="button button--primary" href="{{ url_for('decrypt') }}">Decrypt more data</a><a class="button button--secondary" href="{{ url_for('dashboard') }}">Dashboard</a></div>
 {% endblock %}

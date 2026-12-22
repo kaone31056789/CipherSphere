@@ -1,27 +1,24 @@
 {% extends 'base.html' %}
-{% from 'macros.html' import csrf, input_field with context %}
-{% block title %}Sign in - CipherSphere{% endblock %}
+{% block title %}Open the demo - CipherSphere{% endblock %}
 {% block content %}
-<div class="auth-layout">
-  <section class="panel auth-panel" aria-labelledby="login-title">
-    <p class="eyebrow">Account access</p>
-    <h1 id="login-title">Sign in</h1>
-    <p>Choose Google or use your CipherSphere credentials.</p>
-    <a class="button button--oauth" href="{{ url_for('google_login') }}" aria-describedby="google-signin-hint">
-      <img class="oauth-mark" src="{{ url_for('static', filename='img/google-g.svg') }}" alt="" width="20" height="20">
-      <span>Continue with Google</span>
-    </a>
-    <p id="google-signin-hint" class="oauth-hint">You will continue through Supabase on Google&apos;s secure sign-in page.{% if google_auth_enabled is defined and not google_auth_enabled %} Google sign-in still needs to be enabled in Supabase.{% endif %}</p>
-    <div class="choice-divider" role="separator" aria-labelledby="password-signin-label"><span id="password-signin-label">Or sign in with a password</span></div>
-    <form method="post" novalidate>
-      {{ csrf(form|default(none)) }}
-      {{ input_field('username', 'Username or email', autocomplete='username', required=true, hint='Enter the identifier linked to your account.', form=form|default(none)) }}
-      {{ input_field('password', 'Password', type='password', autocomplete='current-password', required=true, form=form|default(none)) }}
-      <div class="field field--check"><input id="remember" name="remember" type="checkbox" value="1"><label for="remember">Keep me signed in on this device</label></div>
-      <button class="button button--primary" type="submit">Sign in</button>
-    </form>
-    <div class="form-links"><a href="{{ url_for('forgot_password') }}">Recover account access</a><a href="{{ url_for('register') }}">Create an account</a></div>
-  </section>
-  <aside class="auth-note" aria-labelledby="access-note"><h2 id="access-note">Before you continue</h2><p>Only sign in on a device you trust. CipherSphere will never ask you to paste an encryption key on the sign-in page.</p></aside>
-</div>
+<section class="gate">
+  <div class="band" data-sheet><canvas data-message="COME IN" aria-hidden="true"></canvas></div>
+  <div class="pitch">
+    <h1>{{ config.DEMO_SESSION_MINUTES }} minutes. No account.</h1>
+    <div>
+      <ul class="rules">
+        <li>Lock and unlock text, or files up to {{ config.DEMO_MAX_FILE_BYTES // 1048576 }} MB.</li>
+        <li>Nothing you lock is stored on our server.</li>
+        <li>It’s a demo, so please don’t use it for anything you can’t afford to lose.</li>
+      </ul>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if config.DEMO_ACCESS_CODE %}
+        <div class="field"><label class="lab" for="code">Access code</label><input id="code" name="code" type="password" autocomplete="off" required aria-describedby="code-err"{% if form.code.errors %} aria-invalid="true" autofocus{% endif %}><p class="err" id="code-err" role="alert" data-error="code">{{ form.code.errors|join(' ') }}</p></div>
+        {% endif %}
+        <button class="btn big" type="submit">Start the demo</button>
+      </form>
+    </div>
+  </div>
+</section>
 {% endblock %}

@@ -1,19 +1,28 @@
 {% extends 'base.html' %}
-{% from 'macros.html' import csrf, select_field, textarea_field, file_field, input_field with context %}
-{% block title %}Decrypt data - CipherSphere{% endblock %}
+{% block title %}Unlock something - CipherSphere{% endblock %}
 {% block content %}
-<header class="page-header"><div><p class="eyebrow">Recovery task</p><h1>Decrypt data</h1><p>Use the same algorithm and key that were used to encrypt the data.</p></div></header>
-<form class="panel task-form" method="post" enctype="multipart/form-data" novalidate>
-  {{ csrf(form|default(none)) }}
-  <section aria-labelledby="decrypt-options"><h2 id="decrypt-options">Decryption settings</h2>
-    {{ select_field('algorithm', 'Algorithm', [('AES', 'AES'), ('Fernet', 'Fernet'), ('RSA', 'RSA')], selected='AES', required=true, form=form|default(none)) }}
-    {{ input_field('key', 'Decryption key', type='password', autocomplete='off', required=true, hint='Paste the complete key exactly as stored.', form=form|default(none)) }}
-  </section>
-  <fieldset><legend>Encrypted data</legend><p class="field-hint">Complete either the text field or the file field, not both.</p>
-    {{ textarea_field('text_content', 'Encrypted text', hint='Paste the complete encrypted value.', form=form|default(none)) }}
-    <div class="choice-divider" aria-hidden="true">or</div>
-    {{ file_field('file', 'Encrypted file', hint='Choose the encrypted file from this device.', form=form|default(none)) }}
-  </fieldset>
-  <div class="actions"><button class="button button--primary" type="submit">Decrypt data</button><a class="button button--quiet" href="{{ url_for('dashboard') }}">Cancel</a></div>
-</form>
+<section class="tool-page" data-tool="decrypt">
+  <form method="post" enctype="multipart/form-data" aria-labelledby="t" class="wrap" data-max="{{ config.MAX_CONTENT_LENGTH - 60000 }}">
+    <h1 id="t">Bring the two halves together.</h1>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="pair">
+      <div class="lockedfield" data-drop><label class="lab" for="text">Locked text or file</label>
+        <div class="fill paper-in"><textarea class="code" id="text" name="text" spellcheck="false" autocomplete="off" aria-describedby="err-text" placeholder="Paste the locked text, or drop a file.">{{ form.text.data or '' }}</textarea>
+        <div class="picked" hidden><strong></strong><span></span><button class="link" type="button" data-clear>Remove file</button></div></div></div>
+      <div class="keyfield"><label class="lab" for="key">Your key</label>
+        <div class="fill"><textarea id="key" name="key" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="err-key" placeholder="Paste the whole key."></textarea></div></div>
+    </div>
+    <div class="console">
+      <div>
+        <p class="note">No need to say which lock was used. The file already knows.</p>
+        <p class="err" id="err-text" role="alert" data-error="text">{{ form.text.errors|join(' ') }}</p>
+        <p class="err" id="err-key" role="alert" data-error="key">{{ form.key.errors|join(' ') }}</p>
+      </div>
+      <div class="acts">
+        <label class="btn line big filebtn">Choose a file<input type="file" name="file" aria-describedby="err-text"></label>
+        <button class="btn big go" type="submit">Unlock it</button>
+      </div>
+    </div>
+  </form>
+</section>
 {% endblock %}

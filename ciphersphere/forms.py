@@ -1,77 +1,71 @@
-"""Server-side forms. JSON endpoints remain protected by the global CSRF layer."""
+"""Server-side form validation."""
 
 from __future__ import annotations
 
+from flask import current_app
 from flask_wtf import FlaskForm
-from flask_wtf.file import FileAllowed, FileField, FileRequired
-from wtforms import BooleanField, EmailField, HiddenField, PasswordField, SelectField, StringField, TextAreaField
-from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional, Regexp
+from flask_wtf.file import FileField
+from wtforms import PasswordField, RadioField, TextAreaField
+from wtforms.validators import Length, Optional, ValidationError
 
-
-ALLOWED_EXTENSIONS = [
-    "txt", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "jpg", "jpeg", "png", "gif",
-    "bmp", "webp", "svg", "zip", "rar", "7z", "tar", "gz", "mp3", "wav", "mp4", "avi", "mkv",
-    "mov", "json", "xml", "csv", "log", "md", "py", "js", "css", "html",
-]
+KEY_MAX = 10_000
+KEY_MIN = 12
 
 
 class LoginForm(FlaskForm):
-    username = StringField("Email or username", validators=[DataRequired(), Length(max=254)])
-    password = PasswordField("Password", validators=[DataRequired(), Length(max=256)])
-    remember = BooleanField("Remember me")
+    code = PasswordField("Access code", validators=[Optional(), Length(max=200)])
 
 
-class RegisterForm(FlaskForm):
-    username = StringField(
-        "Username",
-        validators=[DataRequired(), Length(min=3, max=80), Regexp(r"^[A-Za-z0-9_]+$")],
-    )
-    full_name = StringField("Full name", validators=[DataRequired(), Length(min=2, max=120)])
-    email = EmailField("Email", validators=[DataRequired(), Email(), Length(max=254)])
-    password = PasswordField("Password", validators=[DataRequired(), Length(min=8, max=256)])
-    confirm_password = PasswordField("Confirm password", validators=[DataRequired(), EqualTo("password")])
+class PayloadForm(FlaskForm):
+    """Exactly one of text or file, within the demo's size limits."""
+
+    text = TextAreaField("Text", validators=[Optional()])
+    file = FileField("File", validators=[Optional()])
+    text_limit_factor = 1
+    empty_message = "Write something or choose a file first."
+
+    @property
+    def upload(self):  # type: ignore[no-untyped-def]
+        return self.file.data if self.file.data and self.file.data.filename else None
+
+    def validate(self, extra_validators=None) -> bool:  # type: ignore[no-untyped-def]
+        valid = super().validate(extra_validators)
+        text = self.text.data or ""
+        problem = None
+        if self.upload and text.strip():
+            problem = "Send text or a file, not both at once."
+        elif not self.upload and not text.strip():
+            problem = self.empty_message
+        elif len(text) > current_app.config["DEMO_MAX_TEXT_CHARS"] * self.text_limit_factor:
+            problem = f"The demo takes up to {current_app.config['DEMO_MAX_TEXT_CHARS']:,} characters of text."
+        if problem:
+            self.text.errors = [*self.text.errors, problem]
+        return valid and not problem
+
+    def read_upload(self, limit: int) -> bytes:
+        data = self.upload.stream.read(limit + 1)
+        if not data:
+            raise ValueError("That file is empty.")
+        if len(data) > limit:
+            raise ValueError(f"The demo takes files up to {current_app.config['DEMO_MAX_FILE_BYTES'] // 1048576} MB.")
+        return data
 
 
-class ForgotPasswordForm(FlaskForm):
-    username = StringField("Email or username", validators=[DataRequired(), Length(max=254)])
+class EncryptForm(PayloadForm):
+    algorithm = RadioField("Lock type", choices=[(x, x) for x in ("AES", "Fernet", "RSA")], default="AES")
+    key = TextAreaField("Your own key", validators=[Optional(), Length(max=KEY_MAX)])
+
+    def validate_key(self, field) -> None:  # type: ignore[no-untyped-def]
+        if len(field.data.strip()) < KEY_MIN:
+            raise ValidationError(f"Use at least {KEY_MIN} characters, or leave it blank and we’ll make a strong one.")
 
 
-class ResetPasswordForm(FlaskForm):
-    access_token = HiddenField(validators=[DataRequired()])
-    refresh_token = HiddenField(validators=[DataRequired()])
-    new_password = PasswordField("New password", validators=[DataRequired(), Length(min=8, max=256)])
-    confirm_password = PasswordField("Confirm password", validators=[DataRequired(), EqualTo("new_password")])
+class DecryptForm(PayloadForm):
+    # Locked text is longer than the original, because it is written in base64.
+    text_limit_factor = 6
+    empty_message = "Paste the locked text or choose a locked file first."
+    key = TextAreaField("Key", validators=[Length(max=KEY_MAX)])
 
-
-class EncryptForm(FlaskForm):
-    algorithm = SelectField("Encryption algorithm", choices=[(x, x) for x in ("AES", "Fernet", "RSA")], validators=[DataRequired()])
-    text_content = TextAreaField("Text content", validators=[Optional()])
-    file = FileField("Upload file", validators=[Optional(), FileAllowed(ALLOWED_EXTENSIONS, "Unsupported file type")])
-    key = StringField("Encryption key", validators=[Optional(), Length(max=10000)])
-    save_to_vault = BooleanField("Save to vault", default=True)
-
-
-class DecryptForm(FlaskForm):
-    algorithm = SelectField("Decryption algorithm", choices=[(x, x) for x in ("AES", "Fernet", "RSA")], validators=[DataRequired()])
-    text_content = TextAreaField("Encrypted text", validators=[Optional()])
-    file = FileField("Encrypted file", validators=[Optional()])
-    key = StringField("Decryption key", validators=[DataRequired(), Length(max=10000)])
-
-
-class ChangePasswordForm(FlaskForm):
-    current_password = PasswordField("Current password", validators=[DataRequired()])
-    new_password = PasswordField("New password", validators=[DataRequired(), Length(min=8, max=256)])
-    confirm_new_password = PasswordField("Confirm new password", validators=[DataRequired(), EqualTo("new_password")])
-
-
-class AvatarUploadForm(FlaskForm):
-    avatar = FileField(
-        "Profile photo",
-        validators=[
-            FileRequired("Choose a profile photo."),
-            FileAllowed(
-                ["png", "jpg", "jpeg", "webp"],
-                "Use a PNG, JPEG, or WebP image.",
-            ),
-        ],
-    )
+    def validate_key(self, field) -> None:  # type: ignore[no-untyped-def]
+        if not (field.data or "").strip():
+            raise ValidationError("Paste the key that was made when this was locked.")

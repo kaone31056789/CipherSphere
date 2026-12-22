@@ -177,7 +177,6 @@ uploads/
 *.key
 *.p12
 *.pfx
-supabase/.temp/
 .vercel/
 
 # Legacy secret-bearing configuration

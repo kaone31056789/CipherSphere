@@ -1,51 +1,35 @@
-# CipherSphere two-system interface
+# Two sheets
 
-## Design direction
+Two printed patterns that mean nothing apart and reveal a message when lined up. This is visual cryptography, and it is the product: one sheet is the locked file, the other is the key.
 
-CipherSphere has exactly two complete visual systems. They share the same accessible information architecture and security workflows, but their composition, material language, shape grammar, typography, density, and motion are intentionally different. The switcher is available from **Appearance** in the top-right navigation and from **Profile → Interface theme**. The choice persists locally.
+## Colour
 
-### Cipher Noir
+| Role | Light | Dark | Use |
+|---|---|---|---|
+| Paper | `#f7f9fc` | `#0a1130` | Ground, sheets |
+| Ink | `#0c1433` | `#eef2ff` | Text, main buttons |
+| Envelope blue | `#1b3cc4` | `#2446d8` | The locked half; the ground of the tools |
+| Vermilion | `#ff4b1f` | `#ff4b1f` | The key, and what needs care: errors, warnings, hover |
+| Night | `#0c1433` | `#0a1130` | The "how it works" scene |
 
-Cipher Noir is the default dark security console. It uses a near-black editorial canvas, strict one-pixel grid lines, square modules, sparse white typography, and a warm yellow signal color. Generative particle organisms visualize encrypted systems without conveying essential status. Content is arranged as an asymmetric technical publication rather than a collection of generic rounded cards.
+Vermilion means "this is the key, look after it". Do not use it as general decoration. Text on vermilion is near-black (`#210700`), never white.
 
-- Flat black and charcoal planes
-- Tight 1–2px corners and ruled dividers
-- Warm yellow for primary actions and active state
-- White particle spheres, radial circuits, and orbit lattices
-- Direct, restrained control motion and scanning traces
+## Type
 
-### Signal Atelier
+Familjen Grotesk for everything people read; Martian Mono only for keys and locked text. Both are self-hosted. Headings are bold, tight, and sentence case. No labels above headings.
 
-Signal Atelier is a warm material workshop. It uses an off-white paper chassis, large sculpted black islands, acid-yellow reveal surfaces, rounded cutouts, and an original layered sheet-and-lens object. Layouts feel like art-directed industrial product boards instead of a light recolor of Cipher Noir.
+## Shape
 
-- Warm paper canvas with subtle grain
-- Large black islands and 24–32px sculpted radii
-- Acid yellow for selected and revealed surfaces
-- Layered material sheets, optical cores, and dimensional object motion
-- Oversized editorial type and playful-but-controlled spatial transitions
+Full-width flat fields. Sheets have square corners and a soft offset shadow; buttons have 3px corners. No cards, glass, glows, or gradients.
 
-## Shared identity
+## Motion
 
-The original CipherSphere mark combines an angular protected core with crossing orbital paths. The mark is SVG, remains recognizable in either system, and is always paired with the written product name where identity matters.
+- `sheet.js` draws every pattern in one shader. Its values: sheet positions, `lock` (noise to message), `burst` (the tear), `rip` (the ring), `rest` (background dots).
+- Big movement belongs to three moments: the home scenes, locking, and unlocking. It covers real waiting and never adds to it by more than a second.
+- Everything else is 100 to 300 ms. Page changes print in as a growing halftone.
+- With reduced motion or paused effects, everything lands on its end state at once.
+- Patterns come from random numbers or record ids, never from a key.
 
-## Motion system
+## Writing
 
-Theme changes use the browser View Transitions API when available, with a short opacity/scale fallback. Cipher Noir’s signature animation is a morphing particle system. Signal Atelier uses layered material and optical motion. Reveal, hover, and navigation feedback use transforms and opacity so layout does not jump.
-
-Every persistent effect can be paused from the top-right **Pause effects** control or Profile settings. `prefers-reduced-motion: reduce` disables non-essential movement, smooth scrolling, and transition choreography. Animation never carries essential information.
-
-## Accessibility behavior
-
-- The document declares English, has a skip link, one `main`, and logical headings.
-- Decorative art, particle canvases, and logo flourishes are hidden from assistive technology.
-- Both systems maintain WCAG 2.2 AA text and control contrast.
-- Focus uses a two-layer ring designed for both dark and light surfaces.
-- Controls preserve readable labels, visible selected state, and practical 44px targets.
-- Forms keep labels above controls and associate hints and errors through `aria-describedby`.
-- Error messages announce assertively; success and preference changes announce politely.
-- Tables retain semantic headers and scroll horizontally at narrow widths.
-- At 980px navigation becomes a labeled disclosure; multi-column composition collapses without losing content or control order.
-
-## Content rules
-
-Labels use direct verbs: Encrypt, Decrypt, Download, Share, Delete. Security status is stated in text and never inferred from color or animation. Encryption keys remain visually distinct, selectable, and paired with explicit copy controls. Shared-file views never display or retrieve an encryption key from the server.
+Plain and short: lock, unlock, key, locked file. Say what happened and what to do next. Never dramatise security.

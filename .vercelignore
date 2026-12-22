@@ -9,6 +9,10 @@ __pycache__
 instance
 uploads
 docs/screenshots
-supabase/.temp
 *.db
 *.sqlite*
+tests
+mockups
+docs
+.pytest_cache
+pytest.ini

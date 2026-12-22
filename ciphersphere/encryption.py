@@ -34,6 +34,7 @@ _NONCE_SIZE = 12
 _AES_KEY_SIZE = 32
 _PBKDF2_ITERATIONS = 600_000
 _GCM_TAG_SIZE = 16
+_RSA_MAX_BITS = 4096  # larger keys are slow enough to be used against the server
 
 _FERNET_DIRECT_KEY = 0
 _FERNET_PASSWORD = 1
@@ -101,6 +102,15 @@ class EncryptionManager:
             "metadata": metadata,
             "has_metadata": metadata is not None,
         }
+
+    def inspect_envelope(self, source: str | bytes) -> tuple[bytes, str]:
+        """Return envelope bytes and the algorithm its header records."""
+        problem = "This isn\u2019t something CipherSphere locked, or part of it is missing."
+        try:
+            envelope = self._validated_envelope_for_any_algorithm(self._decode_text_ciphertext(source))
+        except ValueError as exc:
+            raise ValueError(problem) from exc
+        return envelope, _ID_TO_ALGORITHM[envelope[_PREFIX.size - 1]]
 
     def generate_key(self, algorithm: str) -> str:
         """Generate a copy-and-paste-safe key for an algorithm."""
@@ -339,8 +349,8 @@ class EncryptionManager:
         self, encrypted_text: str | bytes | bytearray | memoryview
     ) -> bytes:
         if isinstance(encrypted_text, str):
-            encoded = encrypted_text.strip().encode("ascii")
             try:
+                encoded = encrypted_text.strip().encode("ascii")
                 decoded = base64.b64decode(encoded, altchars=b"-_", validate=True)
             except (UnicodeEncodeError, ValueError) as exc:
                 raise ValueError("Encrypted text must be a base64 CipherSphere envelope") from exc
@@ -400,7 +410,8 @@ class EncryptionManager:
             isinstance(key, str)
             and key.strip().lower() in {"", "auto", "rsa_auto_generated"}
         ):
-            loaded = self._load_rsa_key(key, required=False)
+            # A key that cannot be used is an error, never silently replaced.
+            loaded = self._load_rsa_key(key, required=True)
             if isinstance(loaded, rsa.RSAPrivateKey):
                 return loaded.public_key(), key
             if isinstance(loaded, rsa.RSAPublicKey):
@@ -454,6 +465,8 @@ class EncryptionManager:
                 except (TypeError, ValueError):
                     continue
                 if isinstance(loaded, (rsa.RSAPrivateKey, rsa.RSAPublicKey)):
+                    if not 2048 <= loaded.key_size <= _RSA_MAX_BITS:
+                        raise ValueError(f"RSA keys must be 2048 to {_RSA_MAX_BITS} bits")
                     return loaded
         if required:
             raise ValueError("Invalid RSA key")

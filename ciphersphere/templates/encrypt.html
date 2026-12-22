@@ -1,20 +1,40 @@
 {% extends 'base.html' %}
-{% from 'macros.html' import csrf, select_field, textarea_field, file_field, input_field with context %}
-{% block title %}Encrypt data - CipherSphere{% endblock %}
+{% block title %}Lock something - CipherSphere{% endblock %}
 {% block content %}
-<header class="page-header"><div><p class="eyebrow">Protection task</p><h1>Encrypt data</h1><p>Provide text or one file. If you leave the key blank, CipherSphere generates one.</p></div></header>
-<form class="panel task-form" method="post" enctype="multipart/form-data" novalidate>
-  {{ csrf(form|default(none)) }}
-  <section aria-labelledby="encrypt-options"><h2 id="encrypt-options">Encryption settings</h2>
-    {{ select_field('algorithm', 'Algorithm', [('AES', 'AES'), ('Fernet', 'Fernet'), ('RSA', 'RSA')], selected='AES', hint='Use AES for general data unless your workflow requires another option.', required=true, form=form|default(none)) }}
-    {{ input_field('key', 'Custom key', type='password', autocomplete='off', hint='Optional. Leave blank to generate a key.', form=form|default(none)) }}
-  </section>
-  <fieldset><legend>Data to encrypt</legend><p class="field-hint">Complete either the text field or the file field, not both.</p>
-    {{ textarea_field('text_content', 'Plain text', hint='Paste the text you want to protect.', form=form|default(none)) }}
-    <div class="choice-divider" aria-hidden="true">or</div>
-    {{ file_field('file', 'File', hint='Choose one supported file from this device.', form=form|default(none)) }}
-  </fieldset>
-  <div class="field field--check"><input id="save_to_vault" name="save_to_vault" type="checkbox" value="1" checked><label for="save_to_vault">Save encrypted result to my vault</label></div>
-  <div class="actions"><button class="button button--primary" type="submit">Encrypt data</button><a class="button button--quiet" href="{{ url_for('dashboard') }}">Cancel</a></div>
-</form>
+<section class="tool-page" data-tool="encrypt">
+  <div class="wrap"><h1 id="t">What do you want to lock?</h1></div>
+  <form method="post" enctype="multipart/form-data" aria-labelledby="t" data-max="{{ config.DEMO_MAX_FILE_BYTES }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="stage" data-sheet data-drop>
+      <canvas aria-hidden="true"></canvas>
+      <div class="paper">
+        <textarea id="text" name="text" aria-label="Text to lock" aria-describedby="err-text hint" maxlength="{{ config.DEMO_MAX_TEXT_CHARS }}" spellcheck="false" placeholder="Write or paste here, or drop a file.">{{ form.text.data or '' }}</textarea>
+        <div class="picked" hidden><strong></strong><span></span><button class="link" type="button" data-clear>Remove file</button></div>
+      </div>
+    </div>
+    <div class="wrap console">
+      <div>
+        <p class="note" id="hint">Text, or any one file up to {{ config.DEMO_MAX_FILE_BYTES // 1048576 }} MB.</p>
+        <p class="err" id="err-text" role="alert" data-error="text">{{ (form.text.errors + form.algorithm.errors)|join(' ') }}</p>
+      </div>
+      <div class="acts">
+        <label class="btn line big filebtn">Choose a file<input type="file" name="file" aria-describedby="err-text hint"></label>
+        <button class="btn big go" type="submit">Lock it</button>
+      </div>
+    </div>
+    <details class="wrap more"{% if form.key.errors or form.algorithm.data not in ('AES', None) or form.key.data %} open{% endif %}>
+      <summary><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg>Lock type and your own key</summary>
+      <div class="opts">
+        <fieldset><legend>Lock type</legend>
+          {% for value, name, about in [('AES', 'AES-256', 'The right choice for almost everything.'), ('Fernet', 'Fernet', 'A second widely used recipe, built on AES-128.'), ('RSA', 'RSA', 'Uses a key pair. The key is much longer, and it takes a moment.')] %}
+          <label class="radio"><input type="radio" name="algorithm" value="{{ value }}"{% if (form.algorithm.data or 'AES') == value %} checked{% endif %}><span><b>{{ name }}</b>{{ about }}</span></label>
+          {% endfor %}
+        </fieldset>
+        <div><label class="lab" for="key">Your own key</label><textarea class="own" id="key" name="key" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="key-hint err-key"></textarea>
+          <p class="note" id="key-hint">Leave it blank and we’ll make a strong one. If you use your own, 12 characters or more.</p>
+          <p class="err" id="err-key" role="alert" data-error="key">{{ form.key.errors|join(' ') }}</p></div>
+      </div>
+    </details>
+  </form>
+</section>
 {% endblock %}
